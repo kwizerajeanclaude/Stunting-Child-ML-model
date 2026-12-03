@@ -1,0 +1,33 @@
+{
+  "model": "Stacking Ensemble (DT + RF + SVM + XGBoost -> Logistic Regression)",
+  "threshold": 0.5624832214765101,
+  "validation": {
+    "accuracy": 0.6693147964250248,
+    "precision": 0.41935483870967744,
+    "recall": 0.6305970149253731,
+    "f1": 0.503725782414307,
+    "roc_auc": 0.711999878819704,
+    "confusion_matrix": {
+      "tn": 505,
+      "fp": 234,
+      "fn": 99,
+      "tp": 169
+    }
+  },
+  "test": {
+    "accuracy": 0.6676587301587301,
+    "precision": 0.4140625,
+    "recall": 0.5910780669144982,
+    "f1": 0.4869831546707504,
+    "roc_auc": 0.6969631421945661,
+    "confusion_matrix": {
+      "tn": 514,
+      "fp": 225,
+      "fn": 110,
+      "tp": 159
+    }
+  },
+  "n_train": 4700,
+  "n_validation": 1007,
+  "n_test": 1008
+}

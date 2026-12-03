@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Child Stunting Risk</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Child Stunting Risk</h1>
+      <p class="sub">Screening estimate for children under 5, built from Rwanda DHS 2025 data</p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <form id="form" class="form" novalidate>
+      <section class="card">
+        <div class="card-head">
+          <h2>Key information</h2>
+          <p class="hint">These are the factors that matter most to the model. Every field starts at the most common value.</p>
+        </div>
+        <div id="key-fields" class="grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head row">
+          <div>
+            <h2>More details</h2>
+            <p class="hint">Optional. Leave a field as it is to use the typical value.</p>
+          </div>
+          <button type="button" id="toggle-all" class="btn ghost">Show all</button>
+        </div>
+        <div id="groups"></div>
+      </section>
+
+      <div class="actions">
+        <button type="submit" class="btn primary" id="submit">Estimate risk</button>
+        <button type="button" class="btn ghost" id="reset">Reset to typical values</button>
+      </div>
+    </form>
+
+    <aside class="result-col">
+      <section class="card result" id="result" aria-live="polite">
+        <h2>Result</h2>
+        <div id="result-empty" class="empty">Fill in the form and click <b>Estimate risk</b>.</div>
+        <div id="result-body" hidden>
+          <div class="verdict" id="verdict"></div>
+          <div class="prob"><span id="prob">–</span><small>estimated probability of stunting</small></div>
+          <div class="meter" aria-hidden="true">
+            <div class="fill" id="fill"></div>
+            <div class="mark" id="mark"><span>threshold</span></div>
+          </div>
+          <p class="note" id="explain"></p>
+        </div>
+      </section>
+
+      <section class="card model">
+        <h2>About the model</h2>
+        <dl id="model-info" class="stats"></dl>
+        <p class="note">This is a screening aid, not a diagnosis. Stunting is confirmed by measuring the child's height-for-age.
+          The model favours recall: it would rather flag a child for follow-up than miss one.</p>
+      </section>
+    </aside>
+  </main>
+
+  <div id="error" class="toast" role="alert" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

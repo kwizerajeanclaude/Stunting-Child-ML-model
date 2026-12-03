@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "stunting-app",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["api/app.py"],
+      "port": 5000
+    }
+  ]
+}
