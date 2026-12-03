@@ -16,6 +16,8 @@ Stunting_App/
 ├── src/
 │   ├── features.py     feature labels, groups, value meanings
 │   ├── predictor.py    loads the model and makes predictions (used by both apps)
+│   ├── simple_form.py  the short plain-language questionnaire used by the Streamlit app
+│   ├── build_value_maps.py  builds models/value_maps.json (raw numbers -> model scale)
 │   └── train.py        retrains the model -> models/stunting_model.joblib
 ├── models/
 │   ├── stunting_model.joblib   trained model bundle
@@ -34,8 +36,14 @@ streamlit run streamlit_app.py
 
 Open http://localhost:8501 in a browser. The app has two tabs:
 
-- **Single child:** fill in the form and get the risk estimate.
-- **Batch (CSV upload):** upload many children at once and download the predictions. A template CSV is provided in the app.
+- **Check one child:** short plain-language questions about the child, the mother and the home. All other model inputs use their typical values.
+  - Real numbers are typed in directly: age (months), birth weight (kg), months since the previous birth, years at school, mother's age at first birth, number of children and people in the home.
+  - `models/value_maps.json` converts those numbers to the model's scale. It was built by `src/build_value_maps.py` from the raw survey extract `df_clean.parquet`, which has the same children in the same order as the clean CSV.
+  - The parquet file is not needed to run the app.
+  - Birth weight and breastfeeding are only used for children under 3, because the survey only recorded them for those children.
+  - The answer handling is in `src/simple_form.py`.
+  - The result shows a coloured gauge, the next step, and tips for healthy growth.
+- **Check many children (CSV):** for health workers and researchers. Upload all model columns, see risk counts and a chart, and download the predictions. A template CSV is provided in the app.
 
 ## Deploy on Streamlit Community Cloud (free)
 
@@ -107,8 +115,8 @@ See `models/metrics.json` for the full numbers.
 ## Important notes
 
 - **Input scale.** The clean CSV stores several continuous variables after the notebook's Yeo-Johnson transformation, so the model expects values on that scale.
-  - Child age (`hw1`), mother's education years (`v133`) and wall material (`v128`) were converted back, and the UI shows their real values.
-  - The other transformed variables (birth weight, birth interval, breastfeeding months, household size, etc.) are shown as ordered levels from lowest to highest.
-  - To accept raw values for these too, the preprocessing has to be retrained inside the pipeline from the raw `RDHS2025_cleaned_final.csv`.
+  - The Streamlit app converts real numbers with `models/value_maps.json`.
+  - The batch CSV upload and the API still expect values on the model's (transformed) scale.
+  - Values beyond the notebook's outlier caps all count the same. For example, every birth weight below about 2.5 kg gives the same result.
 - `v437`, `v438` and `v445` (mother's weight, height and BMI) have a single value in the clean dataset, so they have no effect on the model. The UI hides them.
 - This is a screening aid, not a diagnosis.
