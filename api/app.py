@@ -16,60 +16,21 @@ Run from the project root:
 
 from __future__ import annotations
 
-import math
 import os
+import sys
 from pathlib import Path
 
-import joblib
-import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory
 
 ROOT = Path(__file__).resolve().parents[1]
-MODEL_PATH = Path(os.environ.get("MODEL_PATH", ROOT / "models" / "stunting_model.joblib"))
-UI_DIR = ROOT / "ui"
+sys.path.insert(0, str(ROOT / "src"))
+from predictor import DEFAULT_MODEL_PATH, Predictor  # noqa: E402
 
-bundle = joblib.load(MODEL_PATH)
-MODEL = bundle["model"]
-THRESHOLD = float(bundle["threshold"])
-FEATURES: list[str] = bundle["features"]
-META: dict = bundle["metadata"]
+UI_DIR = ROOT / "ui"
+predictor = Predictor(os.environ.get("MODEL_PATH", DEFAULT_MODEL_PATH))
+bundle = predictor.bundle
 
 app = Flask(__name__, static_folder=str(UI_DIR / "static"), static_url_path="/static")
-
-
-def risk_band(p: float) -> str:
-    if p < THRESHOLD * 0.75:
-        return "Low"
-    if p < THRESHOLD:
-        return "Moderate"
-    return "High"
-
-
-def to_frame(records: list[dict]) -> tuple[pd.DataFrame, list[list[str]]]:
-    rows, filled_all = [], []
-    for i, rec in enumerate(records):
-        if not isinstance(rec, dict):
-            raise ValueError(f"record {i} must be a JSON object")
-        unknown = set(rec) - set(FEATURES)
-        if unknown:
-            raise ValueError(f"record {i}: unknown feature(s) {sorted(unknown)}")
-        row, filled = {}, []
-        for f in FEATURES:
-            v = rec.get(f)
-            if v is None or v == "":
-                row[f] = META[f]["default"]
-                filled.append(f)
-                continue
-            try:
-                v = float(v)
-            except (TypeError, ValueError):
-                raise ValueError(f"record {i}: '{f}' must be numeric, got {rec[f]!r}") from None
-            if not math.isfinite(v):
-                raise ValueError(f"record {i}: '{f}' must be a finite number")
-            row[f] = v
-        rows.append(row)
-        filled_all.append(filled)
-    return pd.DataFrame(rows, columns=FEATURES), filled_all
 
 
 @app.get("/")
@@ -79,13 +40,13 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return jsonify(status="ok", model_loaded=True, n_features=len(FEATURES))
+    return jsonify(status="ok", model_loaded=True, n_features=len(predictor.features))
 
 
 @app.get("/api/model-info")
 def model_info():
     m = bundle["metrics"]
-    return jsonify(model=m["model"], threshold=THRESHOLD, test_metrics=m["test"],
+    return jsonify(model=m["model"], threshold=predictor.threshold, test_metrics=m["test"],
                    validation_metrics=m["validation"], trained_at=bundle["trained_at"],
                    versions=bundle["versions"])
 
@@ -93,7 +54,7 @@ def model_info():
 @app.get("/api/features")
 def features():
     return jsonify(group_order=bundle["group_order"],
-                   features=[{"name": f, **META[f]} for f in FEATURES])
+                   features=[{"name": f, **predictor.meta[f]} for f in predictor.features])
 
 
 @app.post("/api/predict")
@@ -108,19 +69,9 @@ def predict():
     if len(records) > 5000:
         return jsonify(error="At most 5000 records per request"), 400
     try:
-        X, filled = to_frame(records)
+        results = predictor.predict(records)
     except ValueError as e:
         return jsonify(error=str(e)), 400
-
-    probs = MODEL.predict_proba(X)[:, 1]
-    results = [{
-        "probability_stunted": round(float(p), 4),
-        "prediction": int(p >= THRESHOLD),
-        "label": "Stunted" if p >= THRESHOLD else "Not stunted",
-        "risk_level": risk_band(float(p)),
-        "threshold": round(THRESHOLD, 4),
-        "defaults_used": f,
-    } for p, f in zip(probs, filled)]
     return jsonify(results[0] if single else results)
 
 
